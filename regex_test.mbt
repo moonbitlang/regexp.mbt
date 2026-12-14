@@ -1686,3 +1686,44 @@ test "char classes" {
     ),
   )
 }
+
+///|
+test "word boundary with non-BMP characters (UTF-16 surrogate pairs)" {
+  let word = @regexp.compile("\\bfoo\\b")
+  debug_inspect(
+    word.execute("🚀foo").results(),
+    content=(
+      #|[Some(<StringView: "foo">)]
+    ),
+  )
+  debug_inspect(
+    word.execute("foo🚀").results(),
+    content=(
+      #|[Some(<StringView: "foo">)]
+    ),
+  )
+  debug_inspect(
+    word.execute("🚀foo🔥").results(),
+    content=(
+      #|[Some(<StringView: "foo">)]
+    ),
+  )
+  inspect(word.execute("🚀").matched(), content="false")
+  inspect(word.execute("🚀foobar🔥").matched(), content="false")
+
+  // Non-word boundary `\B` around surrogate pairs
+  let non_word_boundary = @regexp.compile("🚀\\B🔥")
+  debug_inspect(
+    non_word_boundary.execute("🚀🔥").results(),
+    content=(
+      #|[Some(<StringView: "🚀🔥">)]
+    ),
+  )
+  let inner = @regexp.compile("\\Boo\\b")
+  debug_inspect(
+    inner.execute("🚀foo🚀").results(),
+    content=(
+      #|[Some(<StringView: "oo">)]
+    ),
+  )
+}
