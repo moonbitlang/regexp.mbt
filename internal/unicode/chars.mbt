@@ -72,11 +72,13 @@ test "ordered range" {
 ///|
 /// TODO: consider unicode mode
 pub fn is_word_char_at(input : StringView, sp : Int32) -> Bool {
-  if sp == -1 || sp == input.length() {
+  if sp < 0 || sp >= input.length() {
     return false
   }
-  let c = input.get_char(sp).unwrap()
-  is_word_char(c)
+  match input.get_char(sp) {
+    Some(c) => is_word_char(c)
+    None => false
+  }
 }
 
 ///|
@@ -91,6 +93,16 @@ test "is word char" {
     let ch = i.unsafe_to_char()
     assert_eq(is_word_char(ch), char_in_ranges(ch, ranges_is_word))
   }
+}
+
+///|
+test "is_word_char_at handles non-BMP surrogate pairs safely" {
+  let s : StringView = "🚀a"
+  inspect(is_word_char_at(s, -1), content="false")
+  inspect(is_word_char_at(s, 0), content="false")
+  inspect(is_word_char_at(s, 1), content="false")
+  inspect(is_word_char_at(s, 2), content="true")
+  inspect(is_word_char_at(s, 3), content="false")
 }
 
 ///|
